@@ -99,6 +99,7 @@
           speed: speed,
           startTime: startTime,
           score: score,
+          speedText: speedEl.textContent,
           problemText: problemEl.textContent,
           correctAnswer: correctAnswer,
           typed: answerEl.value
@@ -109,16 +110,14 @@
         return startTime + Math.max(minDuration, score * msPerProblem);
       }
 
-      function show(now) {
-        const elapsed = now - startTime;
-        elapsedEl.textContent = 'Seconds elapsed: ' + Math.floor(elapsed / 1000);
-        speedEl.textContent = elapsed > 0 ? Math.round(score * 120000 / elapsed) : 0;
+      function showElapsed(now) {
+        elapsedEl.textContent = 'Seconds elapsed: ' + Math.floor((now - startTime) / 1000);
       }
 
       function endGame() {
         cancelAnimationFrame(frame);
         sessionStorage.removeItem('zetamac-maintain-pace');
-        show(outTime());
+        showElapsed(outTime());
         startDiv.style.display = 'none';
         endDiv.style.display = 'block';
         banner.classList.add('wide');
@@ -130,19 +129,21 @@
         if (now > outTime()) {
           endGame();
         } else {
-          show(now);
+          showElapsed(now);
           frame = requestAnimationFrame(tick);
         }
       }
 
       answerEl.addEventListener('input', function() {
-        if (Date.now() > outTime()) {
+        const now = Date.now();
+        if (now > outTime()) {
           endGame();
           return;
         }
         if (parseInt(answerEl.value) === correctAnswer) {
           score++;
           scoreEl.textContent = 'Score: ' + score;
+          speedEl.textContent = Math.round(score * 120000 / (now - startTime));
           newProblem();
         }
         save();
@@ -157,6 +158,7 @@
         problemEl.textContent = saved.problemText;
         answerEl.value = saved.typed;
         scoreEl.textContent = 'Score: ' + score;
+        speedEl.textContent = saved.speedText;
         alignSpeed();
         answerEl.focus();
         answerEl.setSelectionRange(answerEl.value.length, answerEl.value.length);
