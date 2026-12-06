@@ -1,0 +1,171 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Arithmetic Game – Online Speed Drill</title>
+    <link href="app.css" rel="stylesheet" />
+  </head>
+  <body>
+    <div id="game">
+      <span class="elapsed">Seconds elapsed: 0</span>
+      <span class="correct">Score: 0</span>
+      <span class="speed">0</span>
+      <div class="banner">
+        <div class="start">
+          <span class="problem"></span>
+          =
+          <input class="answer" />
+        </div>
+        <div class="end">
+          <p class="correct">Score: 0</p>
+          <p>
+            <a id="retry" href="game.html">Try again</a>
+            or <a href="index.html">change settings</a>.
+          </p>
+        </div>
+      </div>
+    </div>
+    <script>
+      const saved = JSON.parse(sessionStorage.getItem('zetamac-maintain-pace'));
+
+      let speed = saved ? saved.speed : parseInt(new URLSearchParams(location.search).get('speed'));
+      if (!(speed > 0)) {
+        speed = 120;
+      }
+      history.replaceState(null, '', 'game.html?speed=' + speed);
+
+      let minDuration = 5000;
+      let msPerProblem = 120000 / speed;
+      let score = 0;
+      let startTime;
+      let correctAnswer;
+      let frame;
+
+      let problemEl = document.querySelector('.problem');
+      let answerEl = document.querySelector('.answer');
+      let elapsedEl = document.querySelector('span.elapsed');
+      let scoreEl = document.querySelector('span.correct');
+      let speedEl = document.querySelector('span.speed');
+      let startDiv = document.querySelector('.start');
+      let endDiv = document.querySelector('.end');
+      let endScore = document.querySelector('.end p.correct');
+      let banner = document.querySelector('.banner');
+      let retryEl = document.querySelector('#retry');
+
+      retryEl.href = 'game.html?speed=' + speed;
+
+      function rand(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function alignSpeed() {
+        if (problemEl.offsetWidth === 0) {
+          return;
+        }
+        speedEl.style.left = problemEl.offsetLeft + problemEl.offsetWidth / 2 + 'px';
+      }
+
+      function newProblem() {
+        const operation = rand(0, 3);
+        let problemText;
+        if (operation === 0) {
+          const a = rand(2, 100);
+          const b = rand(2, 100);
+          problemText = a + ' + ' + b;
+          correctAnswer = a + b;
+        } else if (operation === 1) {
+          const a = rand(2, 100);
+          const b = rand(2, 100);
+          problemText = a + b + ' − ' + b;
+          correctAnswer = a;
+        } else if (operation === 2) {
+          const a = rand(2, 12);
+          const b = rand(2, 100);
+          problemText = a + ' × ' + b;
+          correctAnswer = a * b;
+        } else {
+          const a = rand(2, 12);
+          const b = rand(2, 100);
+          problemText = a * b + ' ÷ ' + a;
+          correctAnswer = b;
+        }
+        problemEl.textContent = problemText;
+        alignSpeed();
+        answerEl.value = '';
+        answerEl.focus();
+      }
+
+      function save() {
+        sessionStorage.setItem('zetamac-maintain-pace', JSON.stringify({
+          speed: speed,
+          startTime: startTime,
+          score: score,
+          problemText: problemEl.textContent,
+          correctAnswer: correctAnswer,
+          typed: answerEl.value
+        }));
+      }
+
+      function outTime() {
+        return startTime + Math.max(minDuration, score * msPerProblem);
+      }
+
+      function show(now) {
+        const elapsed = now - startTime;
+        elapsedEl.textContent = 'Seconds elapsed: ' + Math.floor(elapsed / 1000);
+        speedEl.textContent = elapsed > 0 ? Math.round(score * 120000 / elapsed) : 0;
+      }
+
+      function endGame() {
+        cancelAnimationFrame(frame);
+        sessionStorage.removeItem('zetamac-maintain-pace');
+        show(outTime());
+        startDiv.style.display = 'none';
+        endDiv.style.display = 'block';
+        banner.classList.add('wide');
+        endScore.textContent = 'Score: ' + score;
+      }
+
+      function tick() {
+        const now = Date.now();
+        if (now > outTime()) {
+          endGame();
+        } else {
+          show(now);
+          frame = requestAnimationFrame(tick);
+        }
+      }
+
+      answerEl.addEventListener('input', function() {
+        if (Date.now() > outTime()) {
+          endGame();
+          return;
+        }
+        if (parseInt(answerEl.value) === correctAnswer) {
+          score++;
+          scoreEl.textContent = 'Score: ' + score;
+          newProblem();
+        }
+        save();
+      });
+
+      window.addEventListener('resize', alignSpeed);
+
+      if (saved) {
+        startTime = saved.startTime;
+        score = saved.score;
+        correctAnswer = saved.correctAnswer;
+        problemEl.textContent = saved.problemText;
+        answerEl.value = saved.typed;
+        scoreEl.textContent = 'Score: ' + score;
+        alignSpeed();
+        answerEl.focus();
+        answerEl.setSelectionRange(answerEl.value.length, answerEl.value.length);
+      } else {
+        startTime = Date.now();
+        newProblem();
+        save();
+      }
+      tick();
+    </script>
+  </body>
+</html>
