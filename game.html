@@ -34,11 +34,10 @@
       history.replaceState(null, '', 'game.html?speed=' + speed);
 
       let minDuration = 5000;
-      let msPerProblem = 120000 / speed;
       let score = 0;
       let startTime;
       let correctAnswer;
-      let frame;
+      let elapsedTimer;
 
       let problemEl = document.querySelector('.problem');
       let answerEl = document.querySelector('.answer');
@@ -106,44 +105,37 @@
         }));
       }
 
-      function outTime() {
-        return startTime + Math.max(minDuration, score * msPerProblem);
+      function showElapsed(elapsed) {
+        elapsedEl.textContent = 'Seconds elapsed: ' + Math.floor(elapsed / 1000);
       }
 
-      function showElapsed(now) {
-        elapsedEl.textContent = 'Seconds elapsed: ' + Math.floor((now - startTime) / 1000);
+      function updateElapsed() {
+        const elapsed = Date.now() - startTime;
+        showElapsed(elapsed);
+        elapsedTimer = setTimeout(updateElapsed, 1000 - elapsed % 1000);
       }
 
-      function endGame() {
-        cancelAnimationFrame(frame);
+      function endGame(elapsed) {
+        clearTimeout(elapsedTimer);
         sessionStorage.removeItem('zetamac-maintain-pace');
-        showElapsed(outTime());
+        showElapsed(elapsed);
         startDiv.style.display = 'none';
         endDiv.style.display = 'block';
         banner.classList.add('wide');
         endScore.textContent = 'Score: ' + score;
       }
 
-      function tick() {
-        const now = Date.now();
-        if (now > outTime()) {
-          endGame();
-        } else {
-          showElapsed(now);
-          frame = requestAnimationFrame(tick);
-        }
-      }
-
       answerEl.addEventListener('input', function() {
-        const now = Date.now();
-        if (now > outTime()) {
-          endGame();
-          return;
-        }
         if (parseInt(answerEl.value) === correctAnswer) {
+          const elapsed = Date.now() - startTime;
           score++;
           scoreEl.textContent = 'Score: ' + score;
-          speedEl.textContent = Math.round(score * 120000 / (now - startTime));
+          const currentSpeed = Math.floor(score * 120000 / elapsed);
+          speedEl.textContent = currentSpeed;
+          if (elapsed >= minDuration && currentSpeed < speed) {
+            endGame(elapsed);
+            return;
+          }
           newProblem();
         }
         save();
@@ -167,7 +159,7 @@
         newProblem();
         save();
       }
-      tick();
+      updateElapsed();
     </script>
   </body>
 </html>
