@@ -32,15 +32,10 @@
       }
       let minScore = parseInt(params.get('min'));
       if (!(minScore >= 0)) {
-        minScore = 10;
+        minScore = 100;
       }
       const gameUrl = 'game.html?speed=' + speed + '&min=' + minScore;
       history.replaceState(null, '', gameUrl);
-
-      let saved = JSON.parse(sessionStorage.getItem('zetamac-maintain-pace'));
-      if (saved && (saved.speed !== speed || saved.minScore !== minScore)) {
-        saved = null;
-      }
 
       let score = 0;
       let startTime;
@@ -101,19 +96,6 @@
         answerEl.focus();
       }
 
-      function save() {
-        sessionStorage.setItem('zetamac-maintain-pace', JSON.stringify({
-          speed: speed,
-          minScore: minScore,
-          startTime: startTime,
-          score: score,
-          speedText: speedEl.textContent,
-          problemText: problemEl.textContent,
-          correctAnswer: correctAnswer,
-          typed: answerEl.value
-        }));
-      }
-
       function showElapsed(elapsed) {
         elapsedEl.textContent = 'Seconds elapsed: ' + Math.floor(elapsed / 1000);
       }
@@ -126,7 +108,6 @@
 
       function endGame(elapsed) {
         clearTimeout(elapsedTimer);
-        sessionStorage.removeItem('zetamac-maintain-pace');
         showElapsed(elapsed);
         startDiv.style.display = 'none';
         endDiv.style.display = 'block';
@@ -143,31 +124,16 @@
           speedEl.textContent = currentSpeed;
           if (score >= minScore && currentSpeed < speed) {
             endGame(elapsed);
-            return;
+          } else {
+            newProblem();
           }
-          newProblem();
         }
-        save();
       });
 
       window.addEventListener('resize', alignSpeed);
 
-      if (saved) {
-        startTime = saved.startTime;
-        score = saved.score;
-        correctAnswer = saved.correctAnswer;
-        problemEl.textContent = saved.problemText;
-        answerEl.value = saved.typed;
-        scoreEl.textContent = 'Score: ' + score;
-        speedEl.textContent = saved.speedText;
-        alignSpeed();
-        answerEl.focus();
-        answerEl.setSelectionRange(answerEl.value.length, answerEl.value.length);
-      } else {
-        startTime = Date.now();
-        newProblem();
-        save();
-      }
+      startTime = Date.now();
+      newProblem();
       updateElapsed();
     </script>
   </body>
