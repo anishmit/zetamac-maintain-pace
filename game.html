@@ -33,7 +33,7 @@
       }
       history.replaceState(null, '', 'game.html?speed=' + speed);
 
-      let minDuration = 5000;
+      let minScore = 10;
       let score = 0;
       let startTime;
       let correctAnswer;
@@ -132,7 +132,7 @@
           scoreEl.textContent = 'Score: ' + score;
           const currentSpeed = Math.floor(score * 120000 / elapsed);
           speedEl.textContent = currentSpeed;
-          if (elapsed >= minDuration && currentSpeed < speed) {
+          if (score >= minScore && currentSpeed < speed) {
             endGame(elapsed);
             return;
           }
