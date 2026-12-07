@@ -25,19 +25,22 @@
       </div>
     </div>
     <script>
-      const saved = JSON.parse(sessionStorage.getItem('zetamac-maintain-pace'));
-
       const params = new URLSearchParams(location.search);
-      let speed = saved ? saved.speed : parseInt(params.get('speed'));
+      let speed = parseInt(params.get('speed'));
       if (!(speed > 0)) {
         speed = 120;
       }
-      let minScore = saved ? saved.minScore : parseInt(params.get('min'));
+      let minScore = parseInt(params.get('min'));
       if (!(minScore >= 0)) {
         minScore = 10;
       }
       const gameUrl = 'game.html?speed=' + speed + '&min=' + minScore;
       history.replaceState(null, '', gameUrl);
+
+      let saved = JSON.parse(sessionStorage.getItem('zetamac-maintain-pace'));
+      if (saved && (saved.speed !== speed || saved.minScore !== minScore)) {
+        saved = null;
+      }
 
       let score = 0;
       let startTime;
