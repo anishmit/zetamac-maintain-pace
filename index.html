@@ -13,6 +13,9 @@
         <p>
           Speed: <input type="text" name="speed" id="speed" value="120" />
         </p>
+        <p>
+          Minimum problems: <input type="text" name="min" id="min" value="10" />
+        </p>
         <input type="submit" value="Start" />
       </form>
       <script>
@@ -22,8 +25,12 @@
           if (!(speed > 0)) {
             speed = 120;
           }
+          let min = parseInt(document.querySelector('#min').value);
+          if (!(min >= 0)) {
+            min = 10;
+          }
           sessionStorage.removeItem('zetamac-maintain-pace');
-          window.location.href = 'game.html?speed=' + speed;
+          window.location.href = 'game.html?speed=' + speed + '&min=' + min;
         });
       </script>
     </div>

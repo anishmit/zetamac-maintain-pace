@@ -27,13 +27,18 @@
     <script>
       const saved = JSON.parse(sessionStorage.getItem('zetamac-maintain-pace'));
 
-      let speed = saved ? saved.speed : parseInt(new URLSearchParams(location.search).get('speed'));
+      const params = new URLSearchParams(location.search);
+      let speed = saved ? saved.speed : parseInt(params.get('speed'));
       if (!(speed > 0)) {
         speed = 120;
       }
-      history.replaceState(null, '', 'game.html?speed=' + speed);
+      let minScore = saved ? saved.minScore : parseInt(params.get('min'));
+      if (!(minScore >= 0)) {
+        minScore = 10;
+      }
+      const gameUrl = 'game.html?speed=' + speed + '&min=' + minScore;
+      history.replaceState(null, '', gameUrl);
 
-      let minScore = 10;
       let score = 0;
       let startTime;
       let correctAnswer;
@@ -50,7 +55,7 @@
       let banner = document.querySelector('.banner');
       let retryEl = document.querySelector('#retry');
 
-      retryEl.href = 'game.html?speed=' + speed;
+      retryEl.href = gameUrl;
 
       function rand(min, max) {
         return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -96,6 +101,7 @@
       function save() {
         sessionStorage.setItem('zetamac-maintain-pace', JSON.stringify({
           speed: speed,
+          minScore: minScore,
           startTime: startTime,
           score: score,
           speedText: speedEl.textContent,
