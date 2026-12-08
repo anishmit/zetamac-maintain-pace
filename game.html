@@ -8,7 +8,10 @@
     <div id="game">
       <span class="elapsed">Seconds elapsed: 0</span>
       <span class="correct">Score: 0</span>
-      <span class="speed">0</span>
+      <div class="pace">
+        <div class="number">0</div>
+        <div class="progress"><div class="fill"></div></div>
+      </div>
       <div class="banner">
         <div class="start">
           <span class="problem"></span>
@@ -16,7 +19,7 @@
           <input class="answer" />
         </div>
         <div class="end">
-          <p class="correct">Score: 0</p>
+          <p class="correct">Pace: 0</p>
           <p>
             <a id="retry" href="game.html">Try again</a>
             or <a href="index.html">change settings</a>.
@@ -26,15 +29,11 @@
     </div>
     <script>
       const params = new URLSearchParams(location.search);
-      let speed = parseInt(params.get('speed'));
-      if (!(speed > 0)) {
-        speed = 120;
+      let problems = parseInt(params.get('problems'));
+      if (!(problems > 0)) {
+        problems = 100;
       }
-      let minScore = parseInt(params.get('min'));
-      if (!(minScore >= 0)) {
-        minScore = 100;
-      }
-      const gameUrl = 'game.html?speed=' + speed + '&min=' + minScore;
+      const gameUrl = 'game.html?problems=' + problems;
       history.replaceState(null, '', gameUrl);
 
       let score = 0;
@@ -46,10 +45,12 @@
       let answerEl = document.querySelector('.answer');
       let elapsedEl = document.querySelector('span.elapsed');
       let scoreEl = document.querySelector('span.correct');
-      let speedEl = document.querySelector('span.speed');
+      let paceEl = document.querySelector('.pace');
+      let paceNumberEl = document.querySelector('.pace .number');
+      let progressFillEl = document.querySelector('.progress .fill');
       let startDiv = document.querySelector('.start');
       let endDiv = document.querySelector('.end');
-      let endScore = document.querySelector('.end p.correct');
+      let endPace = document.querySelector('.end p.correct');
       let banner = document.querySelector('.banner');
       let retryEl = document.querySelector('#retry');
 
@@ -59,11 +60,11 @@
         return Math.floor(Math.random() * (max - min + 1)) + min;
       }
 
-      function alignSpeed() {
+      function alignPace() {
         if (problemEl.offsetWidth === 0) {
           return;
         }
-        speedEl.style.left = problemEl.offsetLeft + problemEl.offsetWidth / 2 + 'px';
+        paceEl.style.left = problemEl.offsetLeft + problemEl.offsetWidth / 2 + 'px';
       }
 
       function newProblem() {
@@ -91,7 +92,7 @@
           correctAnswer = b;
         }
         problemEl.textContent = problemText;
-        alignSpeed();
+        alignPace();
         answerEl.value = '';
         answerEl.focus();
       }
@@ -106,13 +107,13 @@
         elapsedTimer = setTimeout(updateElapsed, 1000 - elapsed % 1000);
       }
 
-      function endGame(elapsed) {
+      function endGame(elapsed, pace) {
         clearTimeout(elapsedTimer);
         showElapsed(elapsed);
         startDiv.style.display = 'none';
         endDiv.style.display = 'block';
         banner.classList.add('wide');
-        endScore.textContent = 'Score: ' + score;
+        endPace.textContent = 'Pace: ' + pace;
       }
 
       answerEl.addEventListener('input', function() {
@@ -120,17 +121,18 @@
           const elapsed = Date.now() - startTime;
           score++;
           scoreEl.textContent = 'Score: ' + score;
-          const currentSpeed = Math.floor(score * 120000 / elapsed);
-          speedEl.textContent = currentSpeed;
-          if (score >= minScore && currentSpeed < speed) {
-            endGame(elapsed);
+          const pace = Math.floor(score * 120000 / elapsed);
+          paceNumberEl.textContent = pace;
+          progressFillEl.style.width = score / problems * 100 + '%';
+          if (score === problems) {
+            endGame(elapsed, pace);
           } else {
             newProblem();
           }
         }
       });
 
-      window.addEventListener('resize', alignSpeed);
+      window.addEventListener('resize', alignPace);
 
       startTime = Date.now();
       newProblem();
