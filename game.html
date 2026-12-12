@@ -39,6 +39,7 @@
       let score = 0;
       let startTime;
       let correctAnswer;
+      let problemStartTime;
       let elapsedTimer;
 
       let problemEl = document.querySelector('.problem');
@@ -92,6 +93,7 @@
           correctAnswer = b;
         }
         problemEl.textContent = problemText;
+        problemStartTime = Date.now();
         alignPace();
         answerEl.value = '';
         answerEl.focus();
@@ -118,7 +120,12 @@
 
       answerEl.addEventListener('input', function() {
         if (parseInt(answerEl.value) === correctAnswer) {
-          const elapsed = Date.now() - startTime;
+          const now = Date.now();
+          // The zetamac logger extension listens for this to record how long each problem took.
+          document.dispatchEvent(new CustomEvent('problemsolved', {
+            detail: { problem: problemEl.textContent, timeMs: now - problemStartTime }
+          }));
+          const elapsed = now - startTime;
           score++;
           scoreEl.textContent = 'Score: ' + score;
           const pace = Math.floor(score * 120000 / elapsed);
